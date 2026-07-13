@@ -1,0 +1,4 @@
+interface:
+  display_name: "IELTS 写作评分"
+  short_description: "按 IELTS 官方四项标准严格估分并提供证据化诊断"
+  default_prompt: "Use $ielts-writing-scorer to strictly assess this IELTS Writing response and explain the score in Chinese."

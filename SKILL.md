@@ -1,0 +1,127 @@
+---
+name: ielts-writing-scorer
+description: Strictly estimate and diagnose IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria, including four-criterion scorecards, evidence-linked feedback, word-count checks, and weighted two-task Writing estimates. Use when Codex is asked to score, grade, mark, assess, review, or improve an IELTS writing response; estimate an IELTS band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; or calculate a combined Writing score. Trigger for requests such as “雅思作文打分”, “给这篇大作文估分”, “评 Academic Task 1”, and “score my IELTS essay”.
+---
+
+# IELTS Writing Scorer
+
+## Apply the core contract
+
+- Treat every score as an evidence-based, non-official estimate, never as a certified examiner result.
+- Score the submitted response as written. Do not silently repair grammar, spelling, wording, or an unclear transcription before scoring.
+- Default to strict scoring and Chinese explanations. Follow the user's requested feedback language when specified; preserve English source excerpts and corrections.
+- Keep scoring separate from coaching. Give a full rewrite or paragraph-by-paragraph rewrite only when explicitly requested, and retain the original response's score as the score of record.
+- Do not claim plagiarism, memorisation, or copied language without external evidence. Describe suspicious formulaic language only as a language-quality observation.
+
+## Follow the scoring workflow
+
+### 1. Classify the task and verify the evidence
+
+Identify the test and task as one of:
+
+- `academic-1`: Academic Task 1 chart, table, map, plan, process, or diagram
+- `general-1`: General Training Task 1 letter
+- `task-2`: Academic or General Training Task 2 essay
+- `full-writing`: both tasks from the same test
+
+Require these materials before assigning Task Achievement/Response or an overall task band:
+
+| Task | Required evidence |
+| --- | --- |
+| Academic Task 1 | Full instructions, readable visual/source data, and candidate response |
+| General Training Task 1 | Full situation, every bullet point, and candidate response |
+| Task 2 | Full prompt, every question, and candidate response |
+| Full Writing | Complete evidence and response for both tasks |
+
+Infer the task type only when the evidence makes it unambiguous. Otherwise ask one concise question. If required evidence is missing, mark Task Achievement/Response and the overall task band as `N/A`; provide only a provisional language-and-organisation diagnosis for Coherence and Cohesion, Lexical Resource, and Grammatical Range and Accuracy.
+
+For a handwritten or photographed response, transcribe faithfully. Mark unreadable spans as `[unclear]`, report that uncertainty, and widen the confidence range. Do not count or correct an unreadable word as though it were certain.
+
+### 2. Load the correct scoring references
+
+- Read [references/scoring-guide.md](references/scoring-guide.md) for the shared band anchors, limiting rules, half-band policy, and calculation rules.
+- Read the matching section of [references/task-checklists.md](references/task-checklists.md) before scoring Task Achievement or Task Response.
+- Use the official links recorded in the references as the source of truth if a user asks to verify whether the public criteria have changed.
+
+### 3. Measure only deterministic features mechanically
+
+Run `scripts/text_stats.py` on the unedited candidate response. Pass inline content through standard input instead of interpolating it into a shell command:
+
+```bash
+python3 scripts/text_stats.py --task task-2 --pretty
+```
+
+Use `--input /path/to/response.txt` when a text file already exists. Report the result as a machine-estimated word count because examiner counting conventions may differ at the margins. Do not convert sentence length, paragraph count, or any other mechanical statistic directly into an IELTS band.
+
+### 4. Score each criterion independently
+
+For each criterion:
+
+1. Compare the whole response with the nearest adjacent integer-band anchors.
+2. Select the highest integer band whose positive features are consistently demonstrated.
+3. Apply any published limiting feature before considering a higher band.
+4. Use a `.5` only when the evidence genuinely sits between two adjacent anchors; do not award half bands merely to make the estimate look precise.
+5. Cite short, exact excerpts from the candidate response as evidence. Verify every quoted excerpt against the original text.
+
+Do not average hidden sub-scores inside a criterion. Distinguish frequency from impact: an occasional slip that does not impede meaning differs from a systematic error, while one serious Task Achievement/Response omission may cap that criterion.
+
+### 5. Calculate task and full-Writing estimates
+
+After assigning all four rateable criterion bands, run:
+
+```bash
+python3 scripts/band_score.py task 6.5 6.0 6.0 6.5 --pretty
+```
+
+Pass the scores in this order: Task Achievement/Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy.
+
+For a complete pair of tasks, calculate the Writing estimate only after both task bands exist:
+
+```bash
+python3 scripts/band_score.py writing --task1 6.0 --task2 6.5 --pretty
+```
+
+Label a single submission as a **task estimate**, never as the candidate's complete IELTS Writing score. Do not calculate an overall band from only three criteria.
+
+### 6. Produce evidence-linked feedback
+
+Use this default structure:
+
+```markdown
+## IELTS 写作估分（非官方）
+
+- 类型：Academic Task 1 / General Training Task 1 / Task 2
+- 机器估算字数：...
+- 单篇预估分：...（合理浮动范围：...）
+- 完整性说明：...
+
+| 评分项 | 分数 | 档位判断 | 原文证据与理由 |
+| --- | ---: | --- | --- |
+| Task Achievement/Response | ... | ... | ... |
+| Coherence and Cohesion | ... | ... | ... |
+| Lexical Resource | ... | ... | ... |
+| Grammatical Range and Accuracy | ... | ... | ... |
+
+### 最影响提分的三个问题
+
+1. ...
+2. ...
+3. ...
+
+### 可直接修改的例子
+
+| 类型 | 原文（精确摘录） | 建议修改 | 原因 |
+| --- | --- | --- | --- |
+```
+
+Give a normal confidence range of approximately ±0.5 band. Widen it when the source is unclear or the response is unusually borderline, and explain why. Return fewer corrections when fewer genuine problems exist; never pad the table with invented errors.
+
+## Enforce scoring guardrails
+
+- Reflect an underlength response in the relevant descriptors and the available language evidence; do not invent a fixed numerical penalty for being below 150 or 250 words.
+- Apply the public 20-words-or-fewer limiter exactly as described in the reference.
+- Judge Academic Task 1 factual accuracy only against the supplied visual. Do not infer unseen figures, trends, stages, or map features.
+- Judge General Training Task 1 tone against the stated relationship and purpose, not against a blanket preference for formal language.
+- Judge Task 2 against every main part of the prompt. Do not reward fluent off-topic writing as a strong Task Response.
+- Keep advice prioritised. Recommend the smallest changes most likely to move the response across the next band boundary.
+- When the user asks only for a score, still give concise evidence sufficient to make the estimate auditable.
