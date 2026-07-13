@@ -1,6 +1,6 @@
 ---
 name: ielts-writing-scorer
-description: Strictly estimate and diagnose IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria, including four-criterion scorecards, evidence-linked feedback, word-count checks, and weighted two-task Writing estimates. Use when Codex is asked to score, grade, mark, assess, review, or improve an IELTS writing response; estimate an IELTS band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; or calculate a combined Writing score. Trigger for requests such as “雅思作文打分”, “给这篇大作文估分”, “评 Academic Task 1”, and “score my IELTS essay”.
+description: Strictly estimate, diagnose, and optionally rewrite IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria, including four-criterion scorecards, evidence-linked feedback, word-count checks, weighted two-task estimates, and target-band model responses with guidance and summaries. Use when Codex is asked to score, grade, mark, assess, review, improve, or rewrite an IELTS writing response; estimate a band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; calculate a combined Writing score; or create a better example after scoring. Trigger for requests such as “雅思作文打分”, “评分后重写一篇例文”, “给这篇大作文估分并改写”, “评 Academic Task 1”, and “score and rewrite my IELTS essay”.
 ---
 
 # IELTS Writing Scorer
@@ -10,7 +10,8 @@ description: Strictly estimate and diagnose IELTS Academic or General Training W
 - Treat every score as an evidence-based, non-official estimate, never as a certified examiner result.
 - Score the submitted response as written. Do not silently repair grammar, spelling, wording, or an unclear transcription before scoring.
 - Default to strict scoring and Chinese explanations. Follow the user's requested feedback language when specified; preserve English source excerpts and corrections.
-- Keep scoring separate from coaching. Give a full rewrite or paragraph-by-paragraph rewrite only when explicitly requested, and retain the original response's score as the score of record.
+- Keep scoring separate from rewriting. Finish and preserve the original response's score before generating any improved version; never replace or retroactively raise the original score.
+- After a complete score report, offer a target-band example rewrite unless the user already requested it or explicitly asked for scoring only.
 - Do not claim plagiarism, memorisation, or copied language without external evidence. Describe suspicious formulaic language only as a language-quality observation.
 
 ## Follow the scoring workflow
@@ -41,6 +42,7 @@ For a handwritten or photographed response, transcribe faithfully. Mark unreadab
 
 - Read [references/scoring-guide.md](references/scoring-guide.md) for the shared band anchors, limiting rules, half-band policy, and calculation rules.
 - Read the matching section of [references/task-checklists.md](references/task-checklists.md) before scoring Task Achievement or Task Response.
+- Read [references/rewrite-guide.md](references/rewrite-guide.md) only after the user requests or accepts a rewrite.
 - Use the official links recorded in the references as the source of truth if a user asks to verify whether the public criteria have changed.
 
 ### 3. Measure only deterministic features mechanically
@@ -116,6 +118,27 @@ Use this default structure:
 
 Give a normal confidence range of approximately ±0.5 band. Widen it when the source is unclear or the response is unusually borderline, and explain why. Return fewer corrections when fewer genuine problems exist; never pad the table with invented errors.
 
+### 7. Offer the example rewrite
+
+After a complete score report, ask one concise follow-up question:
+
+> 需要我基于原题和你的核心观点，按目标分数重写一篇完整例文，并说明改写思路与可复用方法吗？你可以指定目标分数；未指定时，我会按当前单篇预估分提高 1.0 分（最高 9.0）处理。
+
+For a full-Writing submission, ask whether to rewrite Task 1, Task 2, or both. Do not repeat the question when the user already requested a rewrite in the same message; continue directly after scoring. Do not ask when the user explicitly requested scoring only or declined rewriting.
+
+If required prompt or source evidence is missing, request that material instead of offering or producing a model response.
+
+### 8. Rewrite only after consent or an explicit request
+
+When the user accepts, treat a bare “需要”, “可以”, “yes”, or equivalent as consent. If no target is supplied, set the target to the original task estimate plus 1.0 band, capped at 9.0. Then:
+
+1. Read [references/rewrite-guide.md](references/rewrite-guide.md).
+2. Preserve the candidate's defensible core position and useful ideas unless the user requests a different approach.
+3. Produce a complete standalone example that answers the original task and naturally demonstrates the target-band features.
+4. Run `scripts/text_stats.py` on the rewritten example and report its machine-estimated word count.
+5. Explain the structure, criterion-level improvements, and the most reusable lessons.
+6. Label the result as a target-level example, not a guaranteed examiner score.
+
 ## Enforce scoring guardrails
 
 - Reflect an underlength response in the relevant descriptors and the available language evidence; do not invent a fixed numerical penalty for being below 150 or 250 words.
@@ -123,5 +146,6 @@ Give a normal confidence range of approximately ±0.5 band. Widen it when the so
 - Judge Academic Task 1 factual accuracy only against the supplied visual. Do not infer unseen figures, trends, stages, or map features.
 - Judge General Training Task 1 tone against the stated relationship and purpose, not against a blanket preference for formal language.
 - Judge Task 2 against every main part of the prompt. Do not reward fluent off-topic writing as a strong Task Response.
+- Keep rewritten examples faithful to the supplied chart, situation, or prompt. Do not fabricate chart data, citations, research findings, or personal facts presented as true.
 - Keep advice prioritised. Recommend the smallest changes most likely to move the response across the next band boundary.
 - When the user asks only for a score, still give concise evidence sufficient to make the estimate auditable.
