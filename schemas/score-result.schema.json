@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AustinWang668/ielts-writing-scorer/schemas/score-result.schema.json",
+  "title": "IELTS Writing Scorer result",
+  "oneOf": [
+    { "$ref": "#/$defs/singleResult" },
+    { "$ref": "#/$defs/fullWritingResult" }
+  ],
+  "$defs": {
+    "band": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9,
+      "multipleOf": 0.5
+    },
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote", "occurrence"],
+      "properties": {
+        "quote": { "type": "string", "minLength": 1 },
+        "occurrence": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "band_boundary", "rationale", "evidence"],
+      "properties": {
+        "score": {
+          "oneOf": [
+            { "$ref": "#/$defs/band" },
+            { "type": "null" }
+          ]
+        },
+        "band_boundary": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/span" }
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "category", "quote", "occurrence", "suggestion", "reason"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^(TA|TR|CC|L|G|\\?)[1-9][0-9]*$" },
+        "category": {
+          "type": "string",
+          "enum": ["task", "coherence", "lexical", "grammar", "unclear"]
+        },
+        "quote": { "type": "string", "minLength": 1 },
+        "occurrence": { "type": "integer", "minimum": 1 },
+        "suggestion": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goals", "exercises", "checklist"],
+      "properties": {
+        "goals": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "exercises": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["prompt", "suggested_answer"],
+            "properties": {
+              "prompt": { "type": "string", "minLength": 1 },
+              "suggested_answer": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "checklist": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "taskCore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_type",
+        "response_sha256",
+        "word_count",
+        "completeness",
+        "criteria",
+        "task_band",
+        "confidence_range",
+        "priorities",
+        "annotations",
+        "training"
+      ],
+      "properties": {
+        "task_type": {
+          "type": "string",
+          "enum": ["academic-1", "general-1", "task-2"]
+        },
+        "response_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "word_count": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["estimate", "minimum", "meets_minimum"],
+          "properties": {
+            "estimate": { "type": "integer", "minimum": 0 },
+            "minimum": { "type": "integer", "enum": [150, 250] },
+            "meets_minimum": { "type": "boolean" }
+          }
+        },
+        "completeness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prompt_supplied", "source_visual_supplied", "task_score_rateable", "notes"],
+          "properties": {
+            "prompt_supplied": { "type": "boolean" },
+            "source_visual_supplied": {
+              "type": ["boolean", "null"]
+            },
+            "task_score_rateable": { "type": "boolean" },
+            "notes": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "criteria": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "task_achievement_or_response",
+            "coherence_and_cohesion",
+            "lexical_resource",
+            "grammatical_range_and_accuracy"
+          ],
+          "properties": {
+            "task_achievement_or_response": { "$ref": "#/$defs/criterion" },
+            "coherence_and_cohesion": { "$ref": "#/$defs/criterion" },
+            "lexical_resource": { "$ref": "#/$defs/criterion" },
+            "grammatical_range_and_accuracy": { "$ref": "#/$defs/criterion" }
+          }
+        },
+        "task_band": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["raw_average", "rounded"],
+              "properties": {
+                "raw_average": { "type": "number", "minimum": 0, "maximum": 9 },
+                "rounded": { "$ref": "#/$defs/band" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "confidence_range": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["lower", "upper"],
+              "properties": {
+                "lower": { "$ref": "#/$defs/band" },
+                "upper": { "$ref": "#/$defs/band" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "priorities": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "annotations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/annotation" }
+        },
+        "training": {
+          "oneOf": [
+            { "$ref": "#/$defs/training" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "singleResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "skill_version", "result_type", "test_type", "task", "disclaimer"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "skill_version": { "type": "string", "minLength": 1 },
+        "result_type": { "const": "single-task" },
+        "test_type": { "type": "string", "enum": ["academic", "general-training"] },
+        "task": { "$ref": "#/$defs/taskCore" },
+        "disclaimer": { "type": "string", "minLength": 1 }
+      }
+    },
+    "fullWritingResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "skill_version",
+        "result_type",
+        "test_type",
+        "task1",
+        "task2",
+        "writing_band",
+        "disclaimer"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "skill_version": { "type": "string", "minLength": 1 },
+        "result_type": { "const": "full-writing" },
+        "test_type": { "type": "string", "enum": ["academic", "general-training"] },
+        "task1": { "$ref": "#/$defs/taskCore" },
+        "task2": { "$ref": "#/$defs/taskCore" },
+        "writing_band": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["raw_weighted_average", "rounded"],
+          "properties": {
+            "raw_weighted_average": { "type": "number", "minimum": 0, "maximum": 9 },
+            "rounded": { "$ref": "#/$defs/band" }
+          }
+        },
+        "disclaimer": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

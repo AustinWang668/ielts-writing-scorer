@@ -1,4 +1,4 @@
 interface:
   display_name: "IELTS 写作评分教练"
-  short_description: "严格评分、原文批注、个性化训练计划与目标分数例文改写"
-  default_prompt: "Use $ielts-writing-scorer to score and annotate my IELTS response, then create a focused practice plan."
+  short_description: "严格评分、证据批注、结构化 JSON、训练与目标分数改写"
+  default_prompt: "Use $ielts-writing-scorer to score and annotate my IELTS response, validate the structured result, then create a focused practice plan."

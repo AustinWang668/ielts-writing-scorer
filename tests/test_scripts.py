@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -16,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import band_score  # noqa: E402
 import eval_results  # noqa: E402
 import text_stats  # noqa: E402
+import validate_score_json  # noqa: E402
 
 
 class BandScoreTests(unittest.TestCase):
@@ -68,6 +70,105 @@ class TextStatsTests(unittest.TestCase):
         result = text_stats.analyze("", "task-2")
         self.assertEqual(result["word_count_estimate"], 0)
         self.assertIn("No countable English words were found.", result["warnings"])
+
+
+class StructuredScoreTests(unittest.TestCase):
+    response = "Public transport reduces traffic and makes cities easier to live in."
+
+    def task(self, task_type: str = "task-2", scores: tuple[float, ...] = (6.5, 6.5, 6.0, 6.0)) -> dict[str, object]:
+        stats = text_stats.analyze(self.response, task_type)
+        criterion_names = validate_score_json.CRITERIA
+        criteria = {}
+        for name, score in zip(criterion_names, scores):
+            criteria[name] = {
+                "score": score,
+                "band_boundary": "Between the adjacent public descriptors.",
+                "rationale": "A concise evidence-linked rationale.",
+                "evidence": [{"quote": "Public transport", "occurrence": 1}],
+            }
+        raw = sum(Decimal(str(score)) for score in scores) / Decimal("4")
+        rounded = band_score.round_to_half_band(raw)
+        return {
+            "task_type": task_type,
+            "response_sha256": hashlib.sha256(self.response.encode("utf-8")).hexdigest(),
+            "word_count": {
+                "estimate": stats["word_count_estimate"],
+                "minimum": stats["minimum_words"],
+                "meets_minimum": stats["meets_minimum"],
+            },
+            "completeness": {
+                "prompt_supplied": True,
+                "source_visual_supplied": None,
+                "task_score_rateable": True,
+                "notes": [],
+            },
+            "criteria": criteria,
+            "task_band": {"raw_average": float(raw), "rounded": float(rounded)},
+            "confidence_range": {"lower": 5.5, "upper": 6.5},
+            "priorities": ["Develop each main idea more fully."],
+            "annotations": [
+                {
+                    "id": "L1",
+                    "category": "lexical",
+                    "quote": "makes cities easier to live in",
+                    "occurrence": 1,
+                    "suggestion": "makes cities more liveable",
+                    "reason": "Use a concise, natural collocation.",
+                }
+            ],
+            "training": None,
+        }
+
+    def result(self) -> dict[str, object]:
+        return {
+            "schema_version": "1.0",
+            "skill_version": "0.3.0",
+            "result_type": "single-task",
+            "test_type": "academic",
+            "task": self.task(),
+            "disclaimer": "Unofficial AI estimate.",
+        }
+
+    def test_valid_single_task_result(self) -> None:
+        result = validate_score_json.validate_result(self.result(), {"response": self.response})
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertGreaterEqual(len(result["resolved_spans"]), 5)
+
+    def test_changed_response_fails_hash_and_evidence(self) -> None:
+        result = validate_score_json.validate_result(
+            self.result(), {"response": "This response was replaced."}
+        )
+        self.assertFalse(result["valid"])
+        self.assertTrue(any("sha256" in error for error in result["errors"]))
+        self.assertTrue(any("exactly match" in error for error in result["errors"]))
+
+    def test_wrong_band_arithmetic_fails(self) -> None:
+        payload = self.result()
+        payload["task"]["task_band"]["rounded"] = 7.0  # type: ignore[index]
+        result = validate_score_json.validate_result(payload, {"response": self.response})
+        self.assertFalse(result["valid"])
+        self.assertTrue(any("rounded must equal" in error for error in result["errors"]))
+
+    def test_schema_is_valid_json_with_expected_identity(self) -> None:
+        schema = json.loads((ROOT / "schemas" / "score-result.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertIn("singleResult", schema["$defs"])
+
+    def test_scripts_run_from_unrelated_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            response_path = root / "response.txt"
+            result_path = root / "result.json"
+            response_path.write_text(self.response, encoding="utf-8")
+            result_path.write_text(json.dumps(self.result()), encoding="utf-8")
+            commands = [
+                [sys.executable, str(ROOT / "scripts" / "text_stats.py"), "--task", "task-2", "--input", str(response_path)],
+                [sys.executable, str(ROOT / "scripts" / "band_score.py"), "task", "6.5", "6.5", "6", "6"],
+                [sys.executable, str(ROOT / "scripts" / "validate_score_json.py"), "--result", str(result_path), "--response", str(response_path)],
+            ]
+            for command in commands:
+                completed = subprocess.run(command, cwd=root, check=False, capture_output=True, text=True)
+                self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
 
 
 class EvaluationTests(unittest.TestCase):

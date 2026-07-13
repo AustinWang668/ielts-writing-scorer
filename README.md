@@ -17,6 +17,7 @@
 - 计算单篇分数，以及 Task 2 双倍权重的完整 Writing 预估分。
 - 评分后可按目标 Band 重写完整例文，并给出段落指导、四项提升说明和可复用总结。
 - 提供包含 23 个官方样例索引的校准框架，可计算 MAE、准确命中率和 ±0.5 Band 命中率。
+- 可按 JSON Schema 输出结构化评分，并校验字数、分数运算、原文哈希和证据精确匹配。
 - Skill 本身不调用外部评分 API；辅助脚本可离线运行，且不需要第三方 Python 包。
 
 ## 环境要求
@@ -151,12 +152,16 @@ $ielts-writing-scorer 严格评分，在原文中批注最重要的问题，然�
 
 ## 命令行工具
 
-三个脚本都只使用 Python 标准库。
+辅助脚本都只使用 Python 标准库。为了能从任意目录调用，先设置 Skill 的绝对路径：
+
+```bash
+SKILL_DIR="$HOME/.agents/skills/ielts-writing-scorer"
+```
 
 ### 文本统计
 
 ```bash
-python3 scripts/text_stats.py --task task-2 --pretty < essay.txt
+python3 "$SKILL_DIR/scripts/text_stats.py" --task task-2 --input "/absolute/path/to/essay.txt" --pretty
 ```
 
 `--task` 可选值：`academic-1`、`general-1`、`task-2`。
@@ -166,16 +171,31 @@ python3 scripts/text_stats.py --task task-2 --pretty < essay.txt
 计算单篇四项平均分：
 
 ```bash
-python3 scripts/band_score.py task 7 7.5 7 6.5 --pretty
+python3 "$SKILL_DIR/scripts/band_score.py" task 7 7.5 7 6.5 --pretty
 ```
 
 计算两篇加权 Writing 预估分：
 
 ```bash
-python3 scripts/band_score.py writing --task1 6.5 --task2 7.0 --pretty
+python3 "$SKILL_DIR/scripts/band_score.py" writing --task1 6.5 --task2 7.0 --pretty
 ```
 
 脚本只接受 0–9 范围内的整分或半分，并正确处理 `.25`、`.75` 舍入边界。
+
+### 结构化评分 JSON
+
+明确要求“输出 JSON”“机器可读结果”或“批量处理”时，Skill 会按 [`schemas/score-result.schema.json`](schemas/score-result.schema.json) 返回结构化结果。单篇使用 `single-task`，两篇合成分使用 `full-writing`。每条证据包含原文片段和出现序号，结果还记录原文 SHA-256，便于审计时确认评分与原文没有错位。
+
+验证单篇结果：
+
+```bash
+python3 "$SKILL_DIR/scripts/validate_score_json.py" \
+  --result "/absolute/path/to/result.json" \
+  --response "/absolute/path/to/essay.txt" \
+  --pretty
+```
+
+完整 Writing 改用 `--task1-response` 和 `--task2-response`。验证器会复算字数、四项平均分、Task 2 双倍权重，并确认所有证据和批注都能在对应原文中精确找到。返回码为 `0` 表示通过，`1` 表示内容校验失败，`2` 表示输入文件错误。
 
 ### 官方样例校准
 
@@ -184,7 +204,7 @@ python3 scripts/band_score.py writing --task1 6.5 --task2 7.0 --pretty
 准备本地预测文件后运行：
 
 ```bash
-python3 scripts/eval_results.py \
+python3 "$SKILL_DIR/scripts/eval_results.py" \
   --predictions /path/to/predictions.json \
   --require-complete \
   --require-evidence-files \
@@ -204,6 +224,10 @@ python3 scripts/eval_results.py \
 
 项目中的评分说明是对公开标准的原创释义，不是官方评分描述全文。Academic Task 1 不会补充图表中不存在的数据；没有外部证据时不会指控抄袭或背诵模板；目标分数例文也不保证正式考试获得相同成绩。
 
+## 隐私与安全
+
+评分不需要姓名、准考证号、学校、邮箱或联系方式。提交手写照片前请裁剪或遮盖这些信息；不要把真实考生作文、评分 JSON 或本地预测文件提交到公开仓库。脚本默认在本地运行，不会将作文发送给外部评分 API。安全问题请通过 GitHub 的私密漏洞报告渠道提交，详见 [`SECURITY.md`](SECURITY.md)。
+
 ## 项目结构
 
 ```text
@@ -219,10 +243,13 @@ ielts-writing-scorer/
 │   ├── scoring-guide.md
 │   ├── task-checklists.md
 │   └── rewrite-guide.md
+├── schemas/
+│   └── score-result.schema.json
 └── scripts/
     ├── band_score.py
     ├── eval_results.py
-    └── text_stats.py
+    ├── text_stats.py
+    └── validate_score_json.py
 ```
 
 ## 参与贡献

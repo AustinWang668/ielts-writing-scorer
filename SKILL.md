@@ -1,6 +1,6 @@
 ---
 name: ielts-writing-scorer
-description: Strictly estimate, diagnose, annotate, coach, and optionally rewrite IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria. Produces four-criterion scorecards, exact-match inline annotations, word-count checks, weighted two-task estimates, personalised practice, and target-band examples. Use when Codex is asked to score, grade, mark, assess, review, annotate, improve, practise, or rewrite an IELTS writing response; estimate a band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; calculate a combined Writing score; mark errors in the original; build a training plan; or create a better example after scoring. Trigger for requests such as “雅思作文打分”, “在原文中批注错误”, “给我针对性训练”, “评分后重写一篇例文”, “评 Academic Task 1”, and “score and annotate my IELTS essay”.
+description: Strictly estimate, diagnose, annotate, coach, and optionally rewrite IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria. Produces four-criterion scorecards, exact-match inline annotations, word-count checks, weighted two-task estimates, personalised practice, target-band examples, and validated structured JSON. Use when Codex is asked to score, grade, mark, assess, review, annotate, improve, practise, rewrite, or return machine-readable JSON for an IELTS writing response; estimate a band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; calculate a combined Writing score; mark errors in the original; build a training plan; or create a better example after scoring. Trigger for requests such as “雅思作文打分”, “在原文中批注错误”, “给我针对性训练”, “评分后重写一篇例文”, “输出结构化评分 JSON”, “评 Academic Task 1”, and “score and annotate my IELTS essay”.
 ---
 
 # IELTS Writing Scorer
@@ -49,10 +49,12 @@ For a handwritten or photographed response, transcribe faithfully. Mark unreadab
 
 ### 3. Measure only deterministic features mechanically
 
-Run `scripts/text_stats.py` on the unedited candidate response. Pass inline content through standard input instead of interpolating it into a shell command:
+Resolve the absolute directory containing this `SKILL.md` as `SKILL_DIR` before invoking any bundled file. Never assume the current working directory is the skill directory.
+
+Run `"<SKILL_DIR>/scripts/text_stats.py"` on the unedited candidate response. When the response exists only in the conversation, write its exact UTF-8 text to a temporary file without shell interpolation, pass that absolute path with `--input`, and remove the temporary file after validation. Preserve every character, including final newlines.
 
 ```bash
-python3 scripts/text_stats.py --task task-2 --pretty
+python3 "<SKILL_DIR>/scripts/text_stats.py" --task task-2 --input "/absolute/path/to/response.txt" --pretty
 ```
 
 Use `--input /path/to/response.txt` when a text file already exists. Report the result as a machine-estimated word count because examiner counting conventions may differ at the margins. Do not convert sentence length, paragraph count, or any other mechanical statistic directly into an IELTS band.
@@ -74,7 +76,7 @@ Do not average hidden sub-scores inside a criterion. Distinguish frequency from 
 After assigning all four rateable criterion bands, run:
 
 ```bash
-python3 scripts/band_score.py task 6.5 6.0 6.0 6.5 --pretty
+python3 "<SKILL_DIR>/scripts/band_score.py" task 6.5 6.0 6.0 6.5 --pretty
 ```
 
 Pass the scores in this order: Task Achievement/Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy.
@@ -82,12 +84,33 @@ Pass the scores in this order: Task Achievement/Response, Coherence and Cohesion
 For a complete pair of tasks, calculate the Writing estimate only after both task bands exist:
 
 ```bash
-python3 scripts/band_score.py writing --task1 6.0 --task2 6.5 --pretty
+python3 "<SKILL_DIR>/scripts/band_score.py" writing --task1 6.0 --task2 6.5 --pretty
 ```
 
 Label a single submission as a **task estimate**, never as the candidate's complete IELTS Writing score. Do not calculate an overall band from only three criteria.
 
-### 6. Produce evidence-linked feedback
+### 6. Build and validate the structured result
+
+Create a result conforming to `schemas/score-result.schema.json` before rendering feedback. Use `single-task` for one response and `full-writing` for a complete pair.
+
+- Compute `response_sha256` from the exact UTF-8 response bytes used for scoring.
+- Store every quoted criterion example and annotation as an exact `quote` plus its one-based `occurrence` in the response.
+- Represent a missing Task Achievement/Response judgment with `score: null`; set `task_band` and `confidence_range` to `null` when the task is not fully rateable.
+- Keep numeric bands on whole- or half-band steps. Record calculated raw and rounded values separately.
+- Use `training: null` when the user requests score-only output.
+
+Save the result to a temporary JSON file and validate it before presenting any score:
+
+```bash
+python3 "<SKILL_DIR>/scripts/validate_score_json.py" \
+  --result "/absolute/path/to/result.json" \
+  --response "/absolute/path/to/response.txt" \
+  --pretty
+```
+
+For `full-writing`, pass `--task1-response` and `--task2-response`. If validation fails, correct the result instead of returning invalid JSON or unverifiable evidence. Render the normal human-readable report from the validated result. Include the complete JSON when the user asks for JSON, machine-readable output, batch processing, integration, or an audit artifact; otherwise keep it as an internal consistency representation.
+
+### 7. Produce evidence-linked feedback
 
 Use this default structure:
 
@@ -130,7 +153,7 @@ Give a normal confidence range of approximately ±0.5 band. Widen it when the so
 
 Derive the practice section from the three highest-impact problems and the next plausible band boundary. Keep it short enough to complete in one study session. When the user says “score only” or otherwise declines coaching, omit annotations, training, and rewriting while retaining concise scoring evidence.
 
-### 7. Offer the example rewrite
+### 8. Offer the example rewrite
 
 After a complete score report, ask one concise follow-up question:
 
@@ -140,14 +163,14 @@ For a full-Writing submission, ask whether to rewrite Task 1, Task 2, or both. D
 
 If required prompt or source evidence is missing, request that material instead of offering or producing a model response.
 
-### 8. Rewrite only after consent or an explicit request
+### 9. Rewrite only after consent or an explicit request
 
 When the user accepts, treat a bare “需要”, “可以”, “yes”, or equivalent as consent. If no target is supplied, set the target to the original task estimate plus 1.0 band, capped at 9.0. Then:
 
 1. Read [references/rewrite-guide.md](references/rewrite-guide.md).
 2. Preserve the candidate's defensible core position and useful ideas unless the user requests a different approach.
 3. Produce a complete standalone example that answers the original task and naturally demonstrates the target-band features.
-4. Run `scripts/text_stats.py` on the rewritten example and report its machine-estimated word count.
+4. Run `python3 "<SKILL_DIR>/scripts/text_stats.py"` on the rewritten example file and report its machine-estimated word count.
 5. Explain the structure, criterion-level improvements, and the most reusable lessons.
 6. Label the result as a target-level example, not a guaranteed examiner score.
 

@@ -17,6 +17,7 @@ A Codex skill for strict, evidence-linked IELTS Writing assessment, inline annot
 - Calculates task bands and a full-Writing estimate with Task 2 weighted twice.
 - Optionally creates a complete target-band example with paragraph guidance, criterion-level improvements, and reusable lessons.
 - Includes a source-only calibration manifest for 23 official samples and a deterministic metrics script.
+- Can return Schema-defined structured JSON with checks for word count, score arithmetic, source hash, and exact evidence matches.
 - Does not call an external scoring API; its helper scripts work offline with no third-party Python dependency.
 
 ## Requirements
@@ -129,22 +130,36 @@ The full-Writing estimate uses:
 
 ## Helper scripts
 
-The scripts use only the Python standard library.
+The scripts use only the Python standard library. Set an absolute skill path so the commands work from any current directory:
 
 ```bash
-python3 scripts/text_stats.py --task task-2 --pretty < essay.txt
-python3 scripts/band_score.py task 7 7.5 7 6.5 --pretty
-python3 scripts/band_score.py writing --task1 6.5 --task2 7.0 --pretty
+SKILL_DIR="$HOME/.agents/skills/ielts-writing-scorer"
+python3 "$SKILL_DIR/scripts/text_stats.py" --task task-2 --input "/absolute/path/to/essay.txt" --pretty
+python3 "$SKILL_DIR/scripts/band_score.py" task 7 7.5 7 6.5 --pretty
+python3 "$SKILL_DIR/scripts/band_score.py" writing --task1 6.5 --task2 7.0 --pretty
 ```
 
 Valid task values for `text_stats.py` are `academic-1`, `general-1`, and `task-2`. Band inputs must be between 0 and 9 in whole- or half-band increments.
+
+### Structured score JSON
+
+When asked for JSON, machine-readable output, batch processing, or an audit artifact, the skill returns a result conforming to [`schemas/score-result.schema.json`](schemas/score-result.schema.json). A single response uses `single-task`; a complete pair uses `full-writing`. Evidence is stored as an exact quote plus its occurrence number, and each task includes the SHA-256 of the exact response.
+
+```bash
+python3 "$SKILL_DIR/scripts/validate_score_json.py" \
+  --result "/absolute/path/to/result.json" \
+  --response "/absolute/path/to/essay.txt" \
+  --pretty
+```
+
+For a complete pair, use `--task1-response` and `--task2-response`. The validator recomputes word count, task averages, weighted Writing bands, and exact evidence matches. Exit codes are `0` for valid, `1` for a validation failure, and `2` for an input-file error.
 
 ### Official-sample calibration
 
 [`evals/official-sources.json`](evals/official-sources.json) indexes the source, pages, and published band for 23 official public samples without redistributing the full prompts, responses, or examiner comments.
 
 ```bash
-python3 scripts/eval_results.py \
+python3 "$SKILL_DIR/scripts/eval_results.py" \
   --predictions /path/to/predictions.json \
   --require-complete \
   --require-evidence-files \
@@ -163,6 +178,10 @@ The operational references in [`references/`](references/) paraphrase public cri
 - [British Council Writing Band Descriptors](https://takeielts.britishcouncil.org/sites/default/files/ielts_writing_band_descriptors.pdf)
 
 The project is not affiliated with or endorsed by IELTS, the British Council, IDP, or Cambridge University Press & Assessment. It does not fabricate unseen Academic Task 1 data, accuse a candidate of plagiarism without external evidence, or guarantee that a target-band example will receive that band in a live examination.
+
+## Privacy and security
+
+Scoring does not require a candidate name, candidate number, school, email address, or contact details. Crop or redact them from photographed responses. Do not commit real candidate writing, generated score JSON, or local prediction files to this public repository. The helper scripts run locally and do not send responses to an external scoring API. Report security issues through GitHub private vulnerability reporting; see [`SECURITY.md`](SECURITY.md).
 
 ## Contributing
 
