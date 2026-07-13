@@ -104,7 +104,10 @@ class StructuredScoreTests(unittest.TestCase):
             },
             "criteria": criteria,
             "task_band": {"raw_average": float(raw), "rounded": float(rounded)},
-            "confidence_range": {"lower": 5.5, "upper": 6.5},
+            "confidence_range": {
+                "lower": float(max(Decimal("0"), rounded - Decimal("0.5"))),
+                "upper": float(min(Decimal("9"), rounded + Decimal("0.5"))),
+            },
             "priorities": ["Develop each main idea more fully."],
             "annotations": [
                 {
@@ -153,6 +156,24 @@ class StructuredScoreTests(unittest.TestCase):
         schema = json.loads((ROOT / "schemas" / "score-result.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
         self.assertIn("singleResult", schema["$defs"])
+
+    def test_full_writing_weight_is_validated(self) -> None:
+        task1 = self.task("academic-1", (6.0, 6.0, 6.0, 6.0))
+        task2 = self.task("task-2", (7.0, 7.0, 7.0, 7.0))
+        payload = {
+            "schema_version": "1.0",
+            "skill_version": "0.3.0",
+            "result_type": "full-writing",
+            "test_type": "academic",
+            "task1": task1,
+            "task2": task2,
+            "writing_band": {"raw_weighted_average": 6.667, "rounded": 6.5},
+            "disclaimer": "Unofficial AI estimate.",
+        }
+        result = validate_score_json.validate_result(
+            payload, {"task1": self.response, "task2": self.response}
+        )
+        self.assertTrue(result["valid"], result["errors"])
 
     def test_scripts_run_from_unrelated_directory(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
