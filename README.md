@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 简体中文
 
-一个面向 Codex 的 IELTS 写作评分与改写 Skill。它依据 IELTS 官方公开评分标准，对 Academic 和 General Training Writing Task 1、Task 2 进行严格估分，并提供可核验的原文证据、修改建议和可选的目标分数例文。
+一个面向 Codex 的 IELTS 写作评分、批注、训练与改写 Skill。它依据 IELTS 官方公开评分标准，对 Academic 和 General Training Writing Task 1、Task 2 进行严格估分，并提供可核验的原文证据、行内批注、个性化练习和可选的目标分数例文。
 
 > 本项目提供的是 AI 非官方估分，不能替代认证 IELTS 考官成绩。
 
@@ -12,8 +12,11 @@
 - 分别评估 Task Achievement/Response、Coherence and Cohesion、Lexical Resource、Grammatical Range and Accuracy。
 - 检查字数、缺失题目或图表、低字数和模糊手写内容等边界情况。
 - 所有错误举例必须精确匹配考生原文，避免虚构问题。
+- 使用 `[G1]`、`[L1]`、`[CC1]`、`[TR1]` 等标记在原文中定位高影响问题。
+- 根据本篇作文的前三项问题生成下一篇目标、微练习和提交前自查表。
 - 计算单篇分数，以及 Task 2 双倍权重的完整 Writing 预估分。
 - 评分后可按目标 Band 重写完整例文，并给出段落指导、四项提升说明和可复用总结。
+- 提供包含 23 个官方样例索引的校准框架，可计算 MAE、准确命中率和 ±0.5 Band 命中率。
 - Skill 本身不调用外部评分 API；辅助脚本可离线运行，且不需要第三方 Python 包。
 
 ## 环境要求
@@ -113,6 +116,14 @@ $ielts-writing-scorer 先严格评分，然后按 Band 7.5 重写完整例文，
 $ielts-writing-scorer 只评分，不要重写。
 ```
 
+### 原文批注与针对性训练
+
+```text
+$ielts-writing-scorer 严格评分，在原文中批注最重要的问题，然后根据这篇作文生成两个针对性练习和下一篇自查表。
+```
+
+默认只批注 3–8 个最影响分数的片段，避免重复整篇作文。如果需要逐句处理，可以明确要求“完整原文批注”。批注只插入编号标记，不会在证据文本中悄悄修改原句。
+
 ## 输入要求
 
 | 任务 | 必需材料 | 最低字数 |
@@ -128,8 +139,9 @@ $ielts-writing-scorer 只评分，不要重写。
 1. 非官方预估分、合理浮动范围和机器字数。
 2. 四项分数、档位判断、原文证据和扣分原因。
 3. 最影响提分的三个问题。
-4. 与原文精确匹配的语法、词汇和衔接修改示例。
-5. 用户同意后生成目标分数例文、段落指导、四项提升说明和改写总结。
+4. 与原文精确匹配的语法、词汇、衔接和任务回应行内批注。
+5. 根据本篇问题生成的三个目标、两个微练习和提交前自查表。
+6. 用户同意后生成目标分数例文、段落指导、四项提升说明和改写总结。
 
 单篇四项等权。完整 Writing 预估分按以下公式计算：
 
@@ -139,7 +151,7 @@ $ielts-writing-scorer 只评分，不要重写。
 
 ## 命令行工具
 
-两个脚本都只使用 Python 标准库。
+三个脚本都只使用 Python 标准库。
 
 ### 文本统计
 
@@ -165,6 +177,23 @@ python3 scripts/band_score.py writing --task1 6.5 --task2 7.0 --pretty
 
 脚本只接受 0–9 范围内的整分或半分，并正确处理 `.25`、`.75` 舍入边界。
 
+### 官方样例校准
+
+仓库在 [`evals/official-sources.json`](evals/official-sources.json) 中记录了 23 个官方公开样例的来源、页码和公布 Band，但不会重新分发完整题目、考生作文或考官评语。
+
+准备本地预测文件后运行：
+
+```bash
+python3 scripts/eval_results.py \
+  --predictions /path/to/predictions.json \
+  --require-complete \
+  --require-evidence-files \
+  --minimum-within-half 0.75 \
+  --pretty
+```
+
+详细流程参见 [`evals/README.md`](evals/README.md)。脚本会输出平均绝对误差、完全命中率、±0.5 Band 命中率、分任务结果和原文证据精确匹配状态。
+
 ## 评分依据与限制
 
 评分参考资料位于 [`references/`](references/)，主要依据：
@@ -181,12 +210,18 @@ python3 scripts/band_score.py writing --task1 6.5 --task2 7.0 --pretty
 ielts-writing-scorer/
 ├── SKILL.md
 ├── agents/openai.yaml
+├── evals/
+│   ├── README.md
+│   ├── official-sources.json
+│   └── predictions.example.json
 ├── references/
+│   ├── coaching-guide.md
 │   ├── scoring-guide.md
 │   ├── task-checklists.md
 │   └── rewrite-guide.md
 └── scripts/
     ├── band_score.py
+    ├── eval_results.py
     └── text_stats.py
 ```
 

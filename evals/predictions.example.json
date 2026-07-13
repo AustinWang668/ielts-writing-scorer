@@ -1,0 +1,12 @@
+{
+  "predictions": [
+    {
+      "case_id": "academic-task1-1a-script-a",
+      "estimated_band": 5.5,
+      "response_file": "local-responses/academic-task1-1a-script-a.txt",
+      "evidence_quotes": [
+        "Paste one exact excerpt selected by the scorer here."
+      ]
+    }
+  ]
+}

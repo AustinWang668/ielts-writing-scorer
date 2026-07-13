@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-07-13",
+  "copyright_note": "This manifest records source locations and published bands only. It intentionally does not redistribute prompts, candidate scripts, or examiner comments.",
+  "sources": {
+    "academic-2023": "https://cdn.ielts.org/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+    "general-training-2023": "https://ielts.org/cdn/Sample-tests/ielts-general-training-writing-sample-tasks-2023.pdf"
+  },
+  "cases": [
+    {
+      "id": "academic-task1-1a-script-a",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1A",
+      "script": "A",
+      "official_band": 5.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [9]
+    },
+    {
+      "id": "academic-task1-1a-script-b",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1A",
+      "script": "B",
+      "official_band": 6.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [10]
+    },
+    {
+      "id": "academic-task1-1b-script-a",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1B",
+      "script": "A",
+      "official_band": 6.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [11]
+    },
+    {
+      "id": "academic-task1-1b-script-b",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1B",
+      "script": "B",
+      "official_band": 7.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [12]
+    },
+    {
+      "id": "academic-task1-1c-script-a",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1C",
+      "script": "A",
+      "official_band": 5.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [13]
+    },
+    {
+      "id": "academic-task1-1c-script-b",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1C",
+      "script": "B",
+      "official_band": 7.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [14, 15]
+    },
+    {
+      "id": "academic-task1-1c-script-c",
+      "test_type": "academic",
+      "task": "task-1",
+      "task_code": "1C",
+      "script": "C",
+      "official_band": 8.5,
+      "source_id": "academic-2023",
+      "pdf_pages": [16, 17]
+    },
+    {
+      "id": "academic-task2-2a-script-a",
+      "test_type": "academic",
+      "task": "task-2",
+      "task_code": "2A",
+      "script": "A",
+      "official_band": 4.0,
+      "source_id": "academic-2023",
+      "pdf_pages": [18]
+    },
+    {
+      "id": "academic-task2-2a-script-b",
+      "test_type": "academic",
+      "task": "task-2",
+      "task_code": "2A",
+      "script": "B",
+      "official_band": 6.5,
+      "source_id": "academic-2023",
+      "pdf_pages": [19, 20]
+    },
+    {
+      "id": "academic-task2-2a-script-c",
+      "test_type": "academic",
+      "task": "task-2",
+      "task_code": "2A",
+      "script": "C",
+      "official_band": 8.5,
+      "source_id": "academic-2023",
+      "pdf_pages": [21, 22]
+    },
+    {
+      "id": "academic-task2-2b-script-a",
+      "test_type": "academic",
+      "task": "task-2",
+      "task_code": "2B",
+      "script": "A",
+      "official_band": 5.5,
+      "source_id": "academic-2023",
+      "pdf_pages": [23, 24]
+    },
+    {
+      "id": "academic-task2-2b-script-b",
+      "test_type": "academic",
+      "task": "task-2",
+      "task_code": "2B",
+      "script": "B",
+      "official_band": 7.5,
+      "source_id": "academic-2023",
+      "pdf_pages": [25, 26]
+    },
+    {
+      "id": "general-task1-1a-script-a",
+      "test_type": "general-training",
+      "task": "task-1",
+      "task_code": "1A",
+      "script": "A",
+      "official_band": 5.5,
+      "source_id": "general-training-2023",
+      "pdf_pages": [8]
+    },
+    {
+      "id": "general-task1-1a-script-b",
+      "test_type": "general-training",
+      "task": "task-1",
+      "task_code": "1A",
+      "script": "B",
+      "official_band": 7.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [9]
+    },
+    {
+      "id": "general-task1-1b-script-a",
+      "test_type": "general-training",
+      "task": "task-1",
+      "task_code": "1B",
+      "script": "A",
+      "official_band": 3.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [10]
+    },
+    {
+      "id": "general-task1-1b-script-b",
+      "test_type": "general-training",
+      "task": "task-1",
+      "task_code": "1B",
+      "script": "B",
+      "official_band": 5.5,
+      "source_id": "general-training-2023",
+      "pdf_pages": [11]
+    },
+    {
+      "id": "general-task1-1b-script-c",
+      "test_type": "general-training",
+      "task": "task-1",
+      "task_code": "1B",
+      "script": "C",
+      "official_band": 6.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [12, 13]
+    },
+    {
+      "id": "general-task1-1b-script-d",
+      "test_type": "general-training",
+      "task": "task-1",
+      "task_code": "1B",
+      "script": "D",
+      "official_band": 7.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [14, 15]
+    },
+    {
+      "id": "general-task2-2a-script-a",
+      "test_type": "general-training",
+      "task": "task-2",
+      "task_code": "2A",
+      "script": "A",
+      "official_band": 5.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [16, 17]
+    },
+    {
+      "id": "general-task2-2a-script-b",
+      "test_type": "general-training",
+      "task": "task-2",
+      "task_code": "2A",
+      "script": "B",
+      "official_band": 8.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [18, 19]
+    },
+    {
+      "id": "general-task2-2b-script-a",
+      "test_type": "general-training",
+      "task": "task-2",
+      "task_code": "2B",
+      "script": "A",
+      "official_band": 4.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [20]
+    },
+    {
+      "id": "general-task2-2b-script-b",
+      "test_type": "general-training",
+      "task": "task-2",
+      "task_code": "2B",
+      "script": "B",
+      "official_band": 6.0,
+      "source_id": "general-training-2023",
+      "pdf_pages": [21, 22]
+    },
+    {
+      "id": "general-task2-2b-script-c",
+      "test_type": "general-training",
+      "task": "task-2",
+      "task_code": "2B",
+      "script": "C",
+      "official_band": 8.5,
+      "source_id": "general-training-2023",
+      "pdf_pages": [23, 24]
+    }
+  ]
+}

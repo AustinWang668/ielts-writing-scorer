@@ -1,6 +1,6 @@
 ---
 name: ielts-writing-scorer
-description: Strictly estimate, diagnose, and optionally rewrite IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria, including four-criterion scorecards, evidence-linked feedback, word-count checks, weighted two-task estimates, and target-band model responses with guidance and summaries. Use when Codex is asked to score, grade, mark, assess, review, improve, or rewrite an IELTS writing response; estimate a band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; calculate a combined Writing score; or create a better example after scoring. Trigger for requests such as “雅思作文打分”, “评分后重写一篇例文”, “给这篇大作文估分并改写”, “评 Academic Task 1”, and “score and rewrite my IELTS essay”.
+description: Strictly estimate, diagnose, annotate, coach, and optionally rewrite IELTS Academic or General Training Writing Task 1 and Task 2 using the official public band criteria. Produces four-criterion scorecards, exact-match inline annotations, word-count checks, weighted two-task estimates, personalised practice, and target-band examples. Use when Codex is asked to score, grade, mark, assess, review, annotate, improve, practise, or rewrite an IELTS writing response; estimate a band; explain why an essay received a band; check a chart report, letter, or Task 2 essay; calculate a combined Writing score; mark errors in the original; build a training plan; or create a better example after scoring. Trigger for requests such as “雅思作文打分”, “在原文中批注错误”, “给我针对性训练”, “评分后重写一篇例文”, “评 Academic Task 1”, and “score and annotate my IELTS essay”.
 ---
 
 # IELTS Writing Scorer
@@ -11,6 +11,7 @@ description: Strictly estimate, diagnose, and optionally rewrite IELTS Academic 
 - Score the submitted response as written. Do not silently repair grammar, spelling, wording, or an unclear transcription before scoring.
 - Default to strict scoring and Chinese explanations. Follow the user's requested feedback language when specified; preserve English source excerpts and corrections.
 - Keep scoring separate from rewriting. Finish and preserve the original response's score before generating any improved version; never replace or retroactively raise the original score.
+- Base annotations and training only on observable features of the submitted response. Do not invent errors or generic exercises merely to fill a template.
 - After a complete score report, offer a target-band example rewrite unless the user already requested it or explicitly asked for scoring only.
 - Do not claim plagiarism, memorisation, or copied language without external evidence. Describe suspicious formulaic language only as a language-quality observation.
 
@@ -42,6 +43,7 @@ For a handwritten or photographed response, transcribe faithfully. Mark unreadab
 
 - Read [references/scoring-guide.md](references/scoring-guide.md) for the shared band anchors, limiting rules, half-band policy, and calculation rules.
 - Read the matching section of [references/task-checklists.md](references/task-checklists.md) before scoring Task Achievement or Task Response.
+- Read [references/coaching-guide.md](references/coaching-guide.md) before producing inline annotations or personalised training.
 - Read [references/rewrite-guide.md](references/rewrite-guide.md) only after the user requests or accepts a rewrite.
 - Use the official links recorded in the references as the source of truth if a user asks to verify whether the public criteria have changed.
 
@@ -110,13 +112,23 @@ Use this default structure:
 2. ...
 3. ...
 
-### 可直接修改的例子
+### 原文行内批注
 
-| 类型 | 原文（精确摘录） | 建议修改 | 原因 |
-| --- | --- | --- | --- |
+> Copy selected original sentences exactly and insert markers such as `[G1]`, `[L1]`, `[CC1]`, or `[TR1]` immediately after the affected span.
+
+| 标记 | 类型 | 原文（精确摘录） | 建议修改 | 原因 |
+| --- | --- | --- | --- | --- |
+
+### 个性化提分训练
+
+- 下一篇的三个可检查目标：...
+- 两个针对性微练习：...
+- 提交前自查：...
 ```
 
-Give a normal confidence range of approximately ±0.5 band. Widen it when the source is unclear or the response is unusually borderline, and explain why. Return fewer corrections when fewer genuine problems exist; never pad the table with invented errors.
+Give a normal confidence range of approximately ±0.5 band. Widen it when the source is unclear or the response is unusually borderline, and explain why. Return fewer annotations when fewer genuine problems exist; never pad the table with invented errors. By default, annotate three to eight high-impact spans in selected sentences rather than duplicating the entire essay. Annotate the complete response only when the user explicitly requests full markup.
+
+Derive the practice section from the three highest-impact problems and the next plausible band boundary. Keep it short enough to complete in one study session. When the user says “score only” or otherwise declines coaching, omit annotations, training, and rewriting while retaining concise scoring evidence.
 
 ### 7. Offer the example rewrite
 

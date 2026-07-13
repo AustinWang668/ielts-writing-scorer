@@ -2,7 +2,7 @@
 
 English | [简体中文](README.md)
 
-A Codex skill for strict, evidence-linked IELTS Writing assessment and guided rewriting. It supports Academic and General Training Task 1, Task 2, and weighted full-Writing estimates using the official public IELTS criteria.
+A Codex skill for strict, evidence-linked IELTS Writing assessment, inline annotation, personalised practice, and guided rewriting. It supports Academic and General Training Task 1, Task 2, and weighted full-Writing estimates using the official public IELTS criteria.
 
 > Scores are unofficial AI estimates and do not replace results from a certified IELTS examiner.
 
@@ -11,9 +11,12 @@ A Codex skill for strict, evidence-linked IELTS Writing assessment and guided re
 - Scores all four public criteria separately.
 - Covers Academic Task 1, General Training Task 1, and Task 2.
 - Links feedback to exact excerpts from the submitted response.
+- Marks high-impact original spans with labels such as `[G1]`, `[L1]`, `[CC1]`, and `[TR1]`.
+- Builds measurable next-response goals, targeted micro-exercises, and a submission checklist from observed problems.
 - Checks word count and handles missing prompts, missing visuals, and unclear handwriting conservatively.
 - Calculates task bands and a full-Writing estimate with Task 2 weighted twice.
 - Optionally creates a complete target-band example with paragraph guidance, criterion-level improvements, and reusable lessons.
+- Includes a source-only calibration manifest for 23 official samples and a deterministic metrics script.
 - Does not call an external scoring API; its helper scripts work offline with no third-party Python dependency.
 
 ## Requirements
@@ -91,6 +94,14 @@ To prevent rewriting:
 $ielts-writing-scorer Score only. Do not rewrite the response.
 ```
 
+For inline annotation and targeted practice:
+
+```text
+$ielts-writing-scorer Score this response, annotate the highest-impact issues in the original, and create two targeted exercises plus a checklist for my next response.
+```
+
+The default output marks three to eight high-impact spans without duplicating the entire essay. Ask for “complete-response markup” when you want every relevant sentence reviewed. Markers are inserted into an exact copy; the evidence text is not silently corrected.
+
 ## Required inputs
 
 | Task | Required material | Minimum words |
@@ -106,8 +117,9 @@ If essential source material is missing, the skill reports only criteria that ca
 1. Unofficial estimate, plausible range, and machine-estimated word count.
 2. Four-criterion scorecard with band reasoning and source-text evidence.
 3. The three highest-impact improvement priorities.
-4. Corrections whose quoted originals exactly match the submitted response.
-5. After consent, a target-band example, paragraph guidance, criterion-level comparison, and rewrite summary.
+4. Exact-match inline annotations covering language, cohesion, and locally observable task issues.
+5. Three measurable goals, two micro-exercises, and a short submission checklist.
+6. After consent, a target-band example, paragraph guidance, criterion-level comparison, and rewrite summary.
 
 The full-Writing estimate uses:
 
@@ -126,6 +138,21 @@ python3 scripts/band_score.py writing --task1 6.5 --task2 7.0 --pretty
 ```
 
 Valid task values for `text_stats.py` are `academic-1`, `general-1`, and `task-2`. Band inputs must be between 0 and 9 in whole- or half-band increments.
+
+### Official-sample calibration
+
+[`evals/official-sources.json`](evals/official-sources.json) indexes the source, pages, and published band for 23 official public samples without redistributing the full prompts, responses, or examiner comments.
+
+```bash
+python3 scripts/eval_results.py \
+  --predictions /path/to/predictions.json \
+  --require-complete \
+  --require-evidence-files \
+  --minimum-within-half 0.75 \
+  --pretty
+```
+
+See [`evals/README.md`](evals/README.md) for the blind-scoring procedure and prediction format. The report includes mean absolute error, exact rate, within-0.5 rate, task splits, missing cases, and exact evidence-match status.
 
 ## Sources and limitations
 
